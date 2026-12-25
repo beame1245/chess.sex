@@ -40,7 +40,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 Ảnh chỉ thể hiện vị trí quân hiện tại, không xác định chắc quyền nhập thành hoặc trạng thái en-passant theo lịch sử ván. Hãy kiểm tra FEN và chỉnh các trường này khi cần. Model cũng có thể nhầm nếu ảnh mờ, bàn cờ bị che hoặc dùng bộ quân hiếm.
 
 ## Cơ chế thời gian
-Mỗi lượt engine thăm dò ngắn MultiPV rồi ước lượng độ khó dựa trên số nước hợp lệ, số nước bắt/chiếu, độ chênh giữa các phương án đầu và trạng thái bị chiếu. Thời gian lượt chính được giới hạn trong khoảng 0.18–3 giây và tiếp tục bị giới hạn theo đồng hồ còn lại. Đây là heuristic đơn giản, có thể chỉnh trong `core/time_manager.py`.
+Mỗi lượt engine thăm dò MultiPV ngắn rồi ước lượng độ khó dựa trên số nước hợp lệ, số nước bắt/chiếu, độ chênh giữa các phương án đầu và trạng thái bị chiếu. Nước rõ ràng có thể được xử lý trong khoảng 0.1–0.5 giây; vị trí khó được cấp hàng chục giây; vị trí cực kỳ phức tạp có thể được cấp khoảng 2 phút trong ván 10 phút. Ngân sách giảm theo đồng hồ còn lại, giữ lại một phần thời gian dự phòng. Mức tối đa cấu hình mặc định là 180 giây, nhưng bị giới hạn thêm bởi đồng hồ và ước lượng số nước còn lại. Đây là heuristic, không bảo đảm Stockfish luôn cần hoặc dùng hết thời gian đó; chỉnh trong `core/time_manager.py`.
 
 ## Cấu trúc
 ```text
