@@ -76,6 +76,7 @@ class SuggestionOverlay:
 
     def _initialize_clickthrough(self) -> None:
         try:
+            import win32api
             import win32con
             import win32gui
         except ImportError as exc:
@@ -93,7 +94,7 @@ class SuggestionOverlay:
                 | win32con.WS_EX_NOACTIVATE
             )
             win32gui.SetWindowLong(hwnd, win32con.GWL_EXSTYLE, style)
-            key_color = win32gui.RGB(1, 2, 3)
+            key_color = win32api.RGB(1, 2, 3)
             win32gui.SetLayeredWindowAttributes(
                 hwnd,
                 key_color,
