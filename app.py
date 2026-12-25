@@ -66,6 +66,8 @@ class ScreenChessAssistant:
         self.board: chess.Board | None = None
         self._pending_review: tuple[chess.Board, chess.Move] | None = None
         self._last_detection: BoardDetection | None = None
+        self._last_suggestion: Suggestion | None = None
+        self._overlay_user_hidden = False
         self._active_monitor: dict[str, int] | None = None
         self._engine_path: Path | None = find_engine()
 
@@ -501,6 +503,7 @@ class ScreenChessAssistant:
             return
 
         if self.board.board_fen() == detection.placement:
+            self._draw_suggestion_overlay()
             self.status_var.set("Đã nhận diện bàn cờ; vị trí chưa thay đổi.")
             return
 
@@ -509,6 +512,8 @@ class ScreenChessAssistant:
 
         if state == "matched" and move is not None:
             self.board.push(move)
+            self._last_suggestion = None
+            self.overlay.clear()
             mover = "Trắng" if before.turn == chess.WHITE else "Đen"
             self.fen_var.set(self.board.fen())
             self.position_var.set(
@@ -557,6 +562,8 @@ class ScreenChessAssistant:
             return
 
         self.board = board
+        self._last_suggestion = None
+        self.overlay.clear()
         self._resync_required = False
         self.fen_var.set(board.fen())
         self.position_var.set(f"Đã nhận diện bàn cờ.\nFEN: {board.fen()}")
@@ -582,6 +589,8 @@ class ScreenChessAssistant:
             return
 
         self.board = board
+        self._last_suggestion = None
+        self.overlay.clear()
         self._resync_required = False
         self._pending_review = None
         self.position_var.set(f"Đã nạp FEN và đồng bộ tracker.\n{board.fen()}")
@@ -695,23 +704,35 @@ class ScreenChessAssistant:
                 f"{review.explanation}"
             )
 
-        if self._last_detection and self._last_detection.corners:
-            caption = (
-                f"{suggestion.best_san}  {suggestion.evaluation}  "
-                f"Best · depth {suggestion.depth or '—'}"
-            )
-            self.overlay.set_suggestion(
-                corners=self._last_detection.corners,
-                orientation=self._last_detection.orientation,
-                from_square=chess.square_name(move.from_square),
-                to_square=chess.square_name(move.to_square),
-                caption=caption,
-            )
-            self.overlay.show()
-            self.overlay_var.set("Overlay: đang hiện · nhấn F8 để ẩn/hiện")
+        self._last_suggestion = suggestion
+        self._draw_suggestion_overlay()
         self.status_var.set(
             f"Đã phân tích xong. {suggestion.decision.reason}"
         )
+
+    def _draw_suggestion_overlay(self) -> None:
+        if (
+            self.board is None
+            or self._last_detection is None
+            or not self._last_detection.corners
+            or self._last_suggestion is None
+        ):
+            return
+        move = chess.Move.from_uci(self._last_suggestion.best_uci)
+        caption = (
+            f"{self._last_suggestion.best_san}  "
+            f"{self._last_suggestion.evaluation}  Best"
+        )
+        self.overlay.set_suggestion(
+            corners=self._last_detection.corners,
+            orientation=self._last_detection.orientation,
+            from_square=chess.square_name(move.from_square),
+            to_square=chess.square_name(move.to_square),
+            caption=caption,
+        )
+        if not self._overlay_user_hidden:
+            self.overlay.show()
+            self.overlay_var.set("Overlay: đang hiện · nhấn F8 để ẩn")
 
     def _analysis_error(self, message: str) -> None:
         self.status_var.set(f"Lỗi phân tích: {message}")
@@ -720,6 +741,7 @@ class ScreenChessAssistant:
 
     def toggle_overlay(self) -> None:
         visible = self.overlay.toggle()
+        self._overlay_user_hidden = not visible
         self.overlay_var.set(
             "Overlay: đang hiện · nhấn F8 để ẩn"
             if visible
@@ -729,6 +751,7 @@ class ScreenChessAssistant:
     def clear_overlay(self) -> None:
         self.overlay.clear()
         self.overlay.hide()
+        self._overlay_user_hidden = True
         self.overlay_var.set("Overlay: đã xóa mũi tên")
 
     def _check_hotkey_status(self) -> None:
