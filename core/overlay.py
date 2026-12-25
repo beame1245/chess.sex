@@ -51,7 +51,7 @@ class SuggestionOverlay:
         self.window.update_idletasks()
         hwnd = self.window.winfo_id()
         try:
-            top_level = win32gui.GetAncestor(hwnd, win32con.GA_ROOT)
+            top_level = win32gui.GetAncestor(hwnd, getattr(win32con, "GA_ROOT", 2))
             if top_level:
                 hwnd = top_level
             style = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE)
@@ -96,7 +96,7 @@ class SuggestionOverlay:
         caption: str,
     ) -> None:
         self.canvas.delete("all")
-        if not corners:
+        if corners is None:
             return
         try:
             x1, y1 = square_center(corners, from_square, orientation)
@@ -133,8 +133,10 @@ class SuggestionOverlay:
             outline="#40FF72", width=4,
         )
 
-        label_x = max(8, min(x2 + 18, int(self.canvas.winfo_width()) - 260))
-        label_y = max(8, min(y2 - 34, int(self.canvas.winfo_height()) - 46))
+        width = int(self._monitor["width"]) if self._monitor else int(self.canvas.winfo_width())
+        height = int(self._monitor["height"]) if self._monitor else int(self.canvas.winfo_height())
+        label_x = max(8, min(x2 + 18, width - 260))
+        label_y = max(8, min(y2 - 34, height - 46))
         self.canvas.create_rectangle(
             label_x, label_y, label_x + 250, label_y + 34,
             fill="#101820", outline="#40FF72", width=2,
