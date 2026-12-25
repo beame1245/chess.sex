@@ -1,4 +1,5 @@
 python-chess>=1.999
-chessimg2pos>=0.2.0
+chessimg2pos>=0.2.1
 mss>=10.0
 Pillow>=10.0
+pywin32>=306; sys_platform == 'win32'
