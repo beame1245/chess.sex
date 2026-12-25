@@ -1,6 +1,6 @@
 import pytest
 
-from core.overlay import square_center
+from core.board_geometry import square_center
 
 
 CORNERS = [(0, 0), (800, 0), (800, 800), (0, 800)]
