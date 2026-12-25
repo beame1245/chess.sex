@@ -7,6 +7,7 @@ online chess games or inject mouse/keyboard actions into them.
 
 from __future__ import annotations
 
+import ctypes
 import platform
 import tempfile
 import threading
@@ -495,8 +496,11 @@ class ScreenChessAssistant:
         )
         self.confidence_var.set(f"Độ tin cậy thấp nhất của ô: {confidence}")
 
-        if detection.corners and self._active_monitor:
+        if detection.corners is not None and self._active_monitor:
             self.overlay.set_monitor(self._active_monitor)
+        elif detection.corners is None:
+            self.overlay.clear()
+            self.overlay.hide()
 
         if self.board is None or self._resync_required:
             self._initialize_from_detection(detection)
@@ -714,7 +718,7 @@ class ScreenChessAssistant:
         if (
             self.board is None
             or self._last_detection is None
-            or not self._last_detection.corners
+            or self._last_detection.corners is None
             or self._last_suggestion is None
         ):
             return
@@ -819,6 +823,11 @@ class ScreenChessAssistant:
 
 
 def main() -> None:
+    # Align Tkinter's coordinates with MSS physical-pixel screenshot coordinates.
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except (AttributeError, OSError):
+        pass
     root = tk.Tk()
     try:
         style = ttk.Style(root)
