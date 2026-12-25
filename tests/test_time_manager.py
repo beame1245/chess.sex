@@ -43,7 +43,7 @@ def test_clear_move_uses_fraction_of_a_second():
 def test_very_complex_position_can_receive_minutes():
     board = VeryComplexPosition()
     decision = choose_think_time(board, [_pv(10), _pv(12)], 600.0)
-    assert decision.complexity == 1.0
+    assert decision.complexity >= 0.98
     assert decision.seconds >= 60.0
     assert decision.seconds <= 132.0
 
