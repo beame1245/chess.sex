@@ -44,6 +44,30 @@ def _format_eval(cp: int) -> str:
     return f"{cp / 100:+.2f}"
 
 
+def _is_sacrifice_candidate(
+    before: chess.Board,
+    move: chess.Move,
+    mover: chess.Color,
+    after_score_cp: int,
+) -> bool:
+    """Conservative heuristic: a valuable piece is legally capturable after the move."""
+    piece = before.piece_at(move.from_square)
+    if piece is None or piece.color != mover or piece.piece_type in (chess.PAWN, chess.KING):
+        return False
+    if after_score_cp < 0:
+        return False
+
+    after = before.copy(stack=False)
+    after.push(move)
+    target_piece = after.piece_at(move.to_square)
+    if target_piece is None or target_piece.color != mover:
+        return False
+    return any(
+        reply.to_square == move.to_square and after.is_capture(reply)
+        for reply in after.legal_moves
+    )
+
+
 def classify_move(
     engine: chess.engine.SimpleEngine,
     before: chess.Board,
@@ -68,7 +92,8 @@ def classify_move(
     best_info = before_info[0]
     best_score = _cp(best_info, mover)
     pv = best_info.get("pv") or []
-    best_move = pv[0].uci() if pv else "?"
+    best_move_obj = pv[0] if pv else None
+    best_move = best_move_obj.uci() if best_move_obj else "?"
 
     after = before.copy(stack=False)
     after.push(move)
@@ -108,10 +133,20 @@ def classify_move(
         label, symbol = "Blunder", "??"
         explanation = "Sai lầm nghiêm trọng theo đánh giá engine."
 
-    # Conservative special case: a uniquely legal move that preserves almost
-    # all of the engine's evaluation is marked forced, not falsely "Great".
+    # Only award special labels when the move is effectively the engine's best.
+    if expected_loss <= 0.002 and best_move_obj == move:
+        second_scores = [_cp(item, mover) for item in before_info[1:]]
+        second_best = max(second_scores) if second_scores else None
+        is_critical = second_best is not None and best_score - second_best >= 220
+        if _is_sacrifice_candidate(before, move, mover, played_score) and best_score < 500:
+            label, symbol = "Brilliant", "‼"
+            explanation = "Nước tốt nhất có yếu tố hy sinh quân; đánh giá này là heuristic."
+        elif is_critical:
+            label, symbol = "Great", "!"
+            explanation = "Tìm được phương án vượt trội trong một vị trí then chốt."
+
     if legal_count == 1 and expected_loss <= 0.02:
-        label, symbol = "Forced", "唯一"
+        label, symbol = "Forced", "→"
         explanation = "Gần như chỉ có một nước hợp lệ."
 
     return MoveReview(
