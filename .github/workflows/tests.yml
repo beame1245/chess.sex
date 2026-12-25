@@ -16,5 +16,7 @@ jobs:
           python-version: "3.12"
       - name: Install test dependencies
         run: python -m pip install python-chess pytest
+      - name: Compile Python sources
+        run: python -m compileall -q app.py core tests
       - name: Run unit tests
         run: python -m pytest -q
