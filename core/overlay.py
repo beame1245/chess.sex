@@ -86,6 +86,9 @@ class SuggestionOverlay:
         self.window.update_idletasks()
         hwnd = self.window.winfo_id()
         try:
+            top_level = win32gui.GetAncestor(hwnd, win32con.GA_ROOT)
+            if top_level:
+                hwnd = top_level
             style = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE)
             style |= (
                 win32con.WS_EX_LAYERED
@@ -107,7 +110,10 @@ class SuggestionOverlay:
             raise RuntimeError(f"Không bật được chế độ overlay click-through: {exc}") from exc
 
     def set_monitor(self, monitor: dict[str, int]) -> None:
-        self._monitor = dict(monitor)
+        new_monitor = dict(monitor)
+        if self._monitor == new_monitor:
+            return
+        self._monitor = new_monitor
         left = int(monitor["left"])
         top = int(monitor["top"])
         width = int(monitor["width"])
@@ -183,6 +189,22 @@ class SuggestionOverlay:
             return
         self.window.deiconify()
         self.window.lift()
+        try:
+            import win32con
+            import win32gui
+            hwnd = self.window.winfo_id()
+            top_level = win32gui.GetAncestor(hwnd, win32con.GA_ROOT)
+            if top_level:
+                hwnd = top_level
+            win32gui.SetWindowPos(
+                hwnd,
+                win32con.HWND_TOPMOST,
+                0, 0, 0, 0,
+                win32con.SWP_NOMOVE | win32con.SWP_NOSIZE |
+                win32con.SWP_NOACTIVATE | win32con.SWP_SHOWWINDOW,
+            )
+        except Exception:
+            pass
         self.visible = True
 
     def hide(self) -> None:
