@@ -1,2 +1,4 @@
 python-chess>=1.999
-chessimg2pos
+chessimg2pos>=0.2.0
+mss>=10.0
+Pillow>=10.0
