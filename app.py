@@ -355,8 +355,7 @@ class ScreenChessAssistant:
         self.status_var.set(
             "Đã đồng bộ vị trí. Kiểm tra lượt đi và quyền nhập thành; ứng dụng đang tìm nước đề xuất."
         )
-        if self._watching:
-            self._queue_analysis()
+        self._queue_analysis()
 
     def resync_from_fen(self) -> None:
         fen = self.fen_var.get().strip()
@@ -395,6 +394,7 @@ class ScreenChessAssistant:
                 board_copy = self.board.copy(stack=False)
                 fen_snapshot = board_copy.fen()
                 pending_review = self._pending_review
+                self._pending_review = None
                 remaining = max(1.0, self.remaining[board_copy.turn])
                 try:
                     engine_path = self._engine_path or find_engine()
